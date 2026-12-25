@@ -988,7 +988,23 @@ addEventListener('error',e=>{if(!e.message||document.getElementById('rzErr'))ret
 #loadout .main{height:2.75rem!important;font:700 1.9rem/1 B!important;flex-direction:row-reverse;gap:.5rem}
 #loadout svg{height:1.9rem!important}
 .slots{gap:.18rem!important}.slots button{height:2.05rem!important;font-size:.6rem!important;border-radius:.2rem!important}.slots svg{height:1.15rem!important}.obiSkill{width:3.65rem;height:3.65rem}.obiSkill small{font-size:.42rem}}#hud .logo,.logo{color:#ff2e45}#hud .logo b,.logo b{color:#ffcd36}</style>
-<body><script>window.bzR0=window.bzRand=Math.random;Math.random=()=>window.bzRand();window.BZ_SERVER="";</script><script src="https://cdn.jsdelivr.net/npm/colyseus.js@0.15.26/dist/colyseus.js"></script><div id="app"><canvas id="world"></canvas><div id="hud" class="fill"></div><div class="fill" id="ui"></div><button id="full" aria-label="Tela cheia"></button><div id="notice"></div><div id="turn" class="fill"><div class="logo">BLOOD<b>ZONE</b></div>Vire o celular para jogar na horizontal<button class="primary" data-do="full">Tela cheia</button></div></div>
+<body><script>if(new URLSearchParams(location.search).has('teste'))(()=>{const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#fff;color:#000;font:16px sans-serif;padding:14px;overflow:auto;word-break:break-word;user-select:text';box.innerHTML='<h3>Teste de conexão</h3>';document.body.append(box);
+
+const U='https://pdogmxbywvoxtowzuxzv.supabase.co',K='sb_publishable_yCggDhvV1e7yVJC9UiaHHA_0MdLgAGW';
+const log=t=>{const p=document.createElement('p');p.textContent=t;box.append(p)};
+async function testa(nome,caminho,opc={}){
+  try{const r=await fetch(U+caminho,{...opc,headers:{apikey:K,'Content-Type':'application/json'}});
+    log(nome+': respondeu '+r.status+' '+(await r.text()).slice(0,400))}
+  catch(e){log(nome+': FALHOU ('+e.message+')')}
+}
+(async()=>{
+  log('Endereço: '+location.href);
+  await testa('1. Contas','/auth/v1/health');
+  await testa('2. Configuração','/auth/v1/settings');
+  await testa('3. Função de cadastro','/functions/v1/signup-player',{method:'POST',body:'{}'});
+  log('Fim. Mande um print desta tela.');
+})();
+})();</script><script>window.bzR0=window.bzRand=Math.random;Math.random=()=>window.bzRand();window.BZ_SERVER="";</script><script src="https://cdn.jsdelivr.net/npm/colyseus.js@0.15.26/dist/colyseus.js"></script><div id="app"><canvas id="world"></canvas><div id="hud" class="fill"></div><div class="fill" id="ui"></div><button id="full" aria-label="Tela cheia"></button><div id="notice"></div><div id="turn" class="fill"><div class="logo">BLOOD<b>ZONE</b></div>Vire o celular para jogar na horizontal<button class="primary" data-do="full">Tela cheia</button></div></div>
 
 <!--The MIT License
 
