@@ -8229,9 +8229,6 @@ const nup=update;update=function(dt){nup(dt);
   if(NET.host)NET.room.send('bots',{b:G.units.filter(u=>u.bot&&!u.dead).map(estado)})}};
 /* roupa de cada jogador */
 const meuVisual=()=>({champ,skin:data.skinSel?.[champ]||0,sex:data.sex,outfit:data.outfit,nick:data.nick});
-const gh=getHero;getHero=function(i){const L=window.bzLook?.[i];if(!L)return gh(i);
- return heroPool['on'+i+(i>=SZ)+JSON.stringify(L)]||=hero(i>0,{champ:L.champ,enemy:i>=SZ,sex:L.sex,outfit:L.outfit,skin:L.skin})};
-const gh2=getHero;getHero=function(i){const h=gh2(i);h.holder.visible=true;h.drop=h.kick=0;h.root.rotation.set(0,0,0);h.body.visible=true;return h};
 function comecar({seed,slot,total,sz,looks,host}){Object.assign(NET,{seed,slot,sz,host});window.bzSolo=sz===1;window.bzN=total;
  window.bzLook={};for(const s in looks)window.bzLook[troca(+s)]=looks[s];
  comSemente(seed,()=>{BR.start()});window.bzN=0;window.bzLook=null;
@@ -8447,6 +8444,9 @@ const hd=drawHud;drawHud=function(dt){hd(dt);if(!G||!$$.hand)return;const a=ARM[
  $$.sos.style.display=t?'block':'none';if(t)set($$.sos,G.sos>0?'SOCORRENDO '+Math.round(G.sos/4*100)+'%':'✚ SOCORRO (segure)');
  if(G.hand&&$$.rar){$$.rar.textContent=a.n+' • dano '+a.d;$$.rar.style.color='#fff'}};
 })();
+const gh=getHero;getHero=function(i){const L=window.bzLook?.[i];if(!L)return gh(i);
+ return heroPool['on'+i+(i>=SZ)+JSON.stringify(L)]||=hero(i>0,{champ:L.champ,enemy:i>=SZ,sex:L.sex,outfit:L.outfit,skin:L.skin})};
+const gh2=getHero;getHero=function(i){const h=gh2(i);h.holder.visible=true;h.drop=h.kick=0;h.root.rotation.set(0,0,0);h.body.visible=true;return h};
 })();
 </script>
 
@@ -9357,7 +9357,7 @@ function simples(h,n){const pal=n===11?[0x3a3f47,0x6b7380,0x6b7380]:n===12?[0x14
 function extraSkin(h,id,n){if(n>10)return simples(h,n);if(n===8){if(id==='obi')natal(h)}else if(n>4)costume(h,id,n)}
 const baseHero=hero;
 hero=function(bot=false,opts=data){const h=baseHero(bot,opts),id=opts.champ||(bot?null:champ);
-  const sel=!bot&&!opts.enemy&&(window.bzTry?.who===id?window.bzTry.n:data.skinSel?.[id]);h.v3id=id;h.v3n=sel||1;return h};
+  const sel=!bot&&!opts.enemy&&(window.bzTry?.who===id?window.bzTry.n:data.skinSel?.[id]);h.v3id=id;h.v3n=sel||+opts.skin||1;return h};
 /* Cofre: primeiro as skins de cada personagem, depois os itens */
 const oldVault=vault;
 function skinsTab(who=champ){
