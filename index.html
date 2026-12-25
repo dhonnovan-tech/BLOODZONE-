@@ -5099,7 +5099,7 @@ function boot10(){
  let start=performance.now(),tm=setInterval(()=>{if(!$('pct10'))return clearInterval(tm)
  let n=Math.min(100,Math.floor((performance.now()-start)/94));$('pct10').textContent=n+'%';ui.querySelector('progress').value=n
  if(n===100){clearInterval(tm);setTimeout(()=>{if(!$('pct10'))return;const auto=localStorage.rzAuto
- if(auto==='guest10'||auto==='resume10'){ui.querySelector('footer strong').textContent='Conectando...';access10(auto)}else login10()},360)}},60)
+ if(auto==='resume10'){ui.querySelector('footer strong').textContent='Conectando...';access10(auto)}else login10()},360)}},60)
  },2100)
 }
 let busy10=false,mode10=''
@@ -5107,17 +5107,19 @@ function login10(mode='',note=''){
  state='home';page='login';music150=true;syncMusic();mode10=mode
  let signup=mode==='create'||mode==='link',nickOnly=mode==='firstNick',link=mode==='link',panel=''
  if(!mode){
- panel='<div class="buttons11 main12"><small>PROTOCOLO DE ELITE　 /　 ZONA ZERO</small>'+btn('google10','Entrar com Google','primary')+btn('signin10','Entrar com e-mail','primary')+'<div class="row">'+btn('create10','Criar conta')+btn('guest10','Convidado')+'</div><div id="msg10" role="status">'+esc(note)+'</div></div>'
- }else{
- const field=(name,id,type,auto,n)=>'<label>'+name+'<input id="'+id+'10" type="'+type+'" maxlength="'+n+'" autocomplete="'+auto+'" autocapitalize="none" spellcheck="false"></label>'
+ panel='<div class="buttons11 main12"><small>PROTOCOLO DE ELITE　 /　 ZONA ZERO</small>'+'<div class="row">'+btn('create10','Criar conta','primary')+btn('guest10','Convidado')+'</div><div id="msg10" role="status">'+esc(note)+'</div></div>'
+ }else if(mode==='aviso'){
+  panel='<section class="account11 scroll"><div class="between"><h2>Atenção</h2>'+btn('back10',icon('close'),'close11')+'</div><p>A conta convidado pode ser apagada ou perdida se você desinstalar o jogo.</p><p>Para salvar seus dados, crie uma conta com o seu Gmail.</p>'+btn('create10','Criar conta','primary')+btn('guestOk10','Continuar como convidado','secondary')+'<div id="msg10" role="status">'+esc(note)+'</div></section>'
+  }else{
+  const field=(name,id,type,auto,n)=>'<label>'+name+'<input id="'+id+'10" type="'+type+'" maxlength="'+n+'" autocomplete="'+auto+'" autocapitalize="none" spellcheck="false"></label>'
  panel='<section class="account11 scroll"><div class="between"><h2>'+(link?'Vincular convidado':nickOnly?'Escolha seu nick':signup?'Criar conta':'Entrar')+'</h2>'+btn('back10',icon('close'),'close11')+'</div>'+
- (link?'<p>Seu ID e progresso serão mantidos.</p>'+btn('google10','Vincular com Google','primary'):'')+
- (signup?'<div class="names11">'+field('Nome da conta','name','text','name',50)+field('Nick no jogo','nick','text','off',14)+'</div>':'')+
- (nickOnly?field('Nome público no jogo','nick','text','off',14):field('E-mail','mail','email','email',254)+field('Senha'+(signup?' • mínimo 8 caracteres':''),'pass','password',signup?'new-password':'current-password',128))+
+ (link?'<p>Seu ID e progresso serão mantidos.</p>':'')+
+ (signup?field('Seu nome no jogo','nick','text','off',14):'')+
+ (nickOnly?field('Nome público no jogo','nick','text','off',14):field(signup?'Seu Gmail ou e-mail':'E-mail','mail','email','email',254)+field('Senha'+(signup?' • mínimo 8 caracteres':''),'pass','password',signup?'new-password':'current-password',128))+
  btn(nickOnly?'nickGo10':'auth10',link?'Vincular conta':signup?'Criar conta':nickOnly?'Confirmar nick':'Entrar','primary')+
- '<div id="msg10" role="status">'+esc(note)+'</div></section>'
- }
- ui.innerHTML='<div class="splash10 gate10 '+(mode?'withForm11':'')+'"><div class="petals10">'+Array.from({length:25},(_,i)=>'<i style="left:'+i*4.35+'%;animation-delay:-'+i*.47+'s"></i>').join('')+'</div>'+logo+panel+'</div>'
+ (mode==='create'?btn('signin10','Já tenho conta','secondary'):'')+'<div id="msg10" role="status">'+esc(note)+'</div></section>'
+  }
+  ui.innerHTML='<div class="splash10 gate10 '+(mode?'withForm11':'')+'"><div class="petals10">'+Array.from({length:25},(_,i)=>'<i style="left:'+i*4.35+'%;animation-delay:-'+i*.47+'s"></i>').join('')+'</div>'+logo+panel+'</div>'
 }
 function back11(){if(busy10)return;if(mode10==='link'){if(!online)return login10();releaseGarden13();return homeMenu()}if(mode10==='firstNick')return exit10();login10()}
 function normalizeNick11(v){return (v||'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').trim().normalize('NFC').slice(0,14)}
@@ -5139,18 +5141,19 @@ async function google10(){
  }
  let user
  if(act==='auth10'){
- let email=val10('mail10').trim().toLowerCase(),password=val10('pass10'),accountName=val10('name10').trim(),nickname=normalizeNick11(val10('nick10')),create=mode10!=='signin'
- if(!/^\S+@\S+\.\S+$/.test(email)||!password||create&&(!accountName||!nickname||password.length<8))throw Error('Confira os campos e o tamanho da senha.')
+ let email=val10('mail10').trim().toLowerCase(),password=val10('pass10'),nickname=normalizeNick11(val10('nick10')),accountName=nickname,create=mode10!=='signin'
+ if(!/^\S+@\S+\.\S+$/.test(email)||!password||create&&(!nickname||password.length<8))throw Error('Confira os campos: a senha precisa de 8 caracteres ou mais.')
  let verify=false
  if(create){
-  if(mode10==='link')localStorage.rzLink=email
+   if(localStorage.rzProof)localStorage.rzLink=email
+   else localStorage.removeItem('rzLink')
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000)
   try{
    let res=await fetch(endpoint+'/functions/v1/signup-player',{method:'POST',headers:{apikey:publishKey,'Content-Type':'application/json'},body:JSON.stringify({email,password,name:accountName,nick:nickname}),signal:ctrl.signal})
    let answer=await res.json()
    if(!res.ok||!(answer.ok||answer.verify)){
-    if(mode10==='link')localStorage.removeItem('rzLink')
-    throw Error(res.status===429?'Muitas tentativas. Tente mais tarde.':res.status===422?'Cadastro indisponível. Confira o e-mail ou entre na sua conta.':'Confira os campos do cadastro.')
+    localStorage.removeItem('rzLink')
+     throw Error(res.status===429?'Muitas tentativas. Tente mais tarde.':res.status===422?'Cadastro indisponível. Confira o e-mail ou entre na sua conta.':'Confira os campos do cadastro.')
    }
    verify=!!answer.verify
   }finally{clearTimeout(timer)}
@@ -5285,7 +5288,7 @@ function report10(){
 }
 function action10(a){
  let [k,i]=a.split('-'),fn=action14(k,i)||mailAction13(k,i)||{
-  signin10:()=>login10('signin'),create10:()=>login10('create'),guest10:()=>access10(a),auth10:()=>access10(a),nickGo10:()=>access10(a),google10:()=>google10(),back10:back11,
+  signin10:()=>login10('signin'),create10:()=>login10('create'),guest10:()=>{if(busy10)return;if(!localStorage.rzProof&&!localStorage.rzGuestAviso)return login10('aviso');access10('guest10')},guestOk10:()=>{if(busy10)return;localStorage.rzGuestAviso='1';access10('guest10')},auth10:()=>access10(a),nickGo10:()=>access10(a),google10:()=>google10(),back10:back11,
   local10:async()=>{if(busy10){toast('Aguarde a tentativa de conexão.');return}localStorage.removeItem('rzAuto');enter10(null)},
   friends12:()=>social12('friends'),see12:()=>social12('view',+i),add12:()=>social12('invite',Number(val10('who12'))),yes12:()=>social12('accept',+i),no12:()=>social12('reject',+i),profileGear:prefs10,exit10,link10:async()=>{await flush10();login10('link')},
   seal10:async()=>{take10(await send10('toggle'));profile()},
