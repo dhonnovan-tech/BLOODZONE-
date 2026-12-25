@@ -5151,17 +5151,19 @@ async function google10(){
    else localStorage.removeItem('rzLink')
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000)
   try{
-   let res=await fetch(endpoint+'/functions/v1/signup-player',{method:'POST',headers:{apikey:publishKey,'Content-Type':'application/json'},body:JSON.stringify({email,password,name:accountName,nick:nickname}),signal:ctrl.signal})
-   let answer=await res.json()
-   if(!res.ok||!(answer.ok||answer.verify)){
+   let res=null,answer={}
+   try{res=await fetch(endpoint+'/functions/v1/signup-player',{method:'POST',headers:{apikey:publishKey,'Content-Type':'application/json'},body:JSON.stringify({email,password,name:accountName,nick:nickname}),signal:ctrl.signal});answer=await res.json().catch(()=>({}))||{}}catch{res=null}
+   if(res&&res.ok&&(answer.ok||answer.verify))verify=!!answer.verify
+   else if(!res||[401,403,404].includes(res.status)||res.status>=500)verify=true /* função de cadastro fora do ar: cadastra direto no Supabase Auth */
+   else{
     localStorage.removeItem('rzLink')
-     throw Error(res.status===429?'Muitas tentativas. Tente mais tarde.':res.status===422?'Cadastro indisponível. Confira o e-mail ou entre na sua conta.':'Confira os campos do cadastro.')
+    throw Error(res.status===429?'Muitas tentativas. Tente mais tarde.':res.status===422?'Cadastro indisponível. Confira o e-mail ou entre na sua conta.':'Confira os campos do cadastro.')
    }
-   verify=!!answer.verify
   }finally{clearTimeout(timer)}
  }
  let r=verify?await cloud.auth.signUp({email,password,options:{data:{account_name:accountName,game_nick:nickname}}}):await cloud.auth.signInWithPassword({email,password})
- if(r.error)throw r.error
+ if(verify&&/already registered/i.test(r.error?.message||''))r=await cloud.auth.signInWithPassword({email,password})
+ if(r.error){if(create){localStorage.removeItem('rzLink');throw Error('Cadastro falhou: '+r.error.message)}throw r.error}
  if(mode10==='link'){localStorage.rzLink=email;localStorage.removeItem('rzAuto');online=false;secret10=null}
  if(!r.data.session)return login10('signin','Confirme o e-mail e entre para concluir o cadastro.')
  user=r.data.user
@@ -5179,7 +5181,6 @@ async function google10(){
  }else v=await rpc(link?'link':'new',{nick},link||null)
  if(link){localStorage.removeItem('rzProof');localStorage.removeItem('rzLink')}
  secret10=null;localStorage.rzAccount=v.nick||nick
- if(act==='auth10'&&mode10==='create'){localStorage.removeItem('rzAuto');return login10()}
  localStorage.rzAuto='resume10';enter10(v)
  }catch(e){localStorage.removeItem('rzAuto');if(act==='guest10'&&!/banida|Conta indisponível/.test(e.message)){enter10(null);toast('Servidor indisponível • treino offline neste aparelho');return}if(e.message==='Entre novamente.'&&localStorage.rzAccount){localStorage.removeItem('rzAccount');return login10('','Entre novamente.')}if($('pct10'))login10('','Entre novamente.');if($('msg10'))$('msg10').textContent=({'Invalid login credentials':'E-mail ou senha inválidos.','Email not confirmed':'Confirme o e-mail primeiro.'})[e.message]||(/banida|campos|Conta|novamente|Cadastro|tentativas/.test(e.message)?e.message:'Online indisponível. Tente novamente.')}
  finally{busy10=false}
@@ -8470,7 +8471,7 @@ drawCamera=function(dt){dc(dt);if(!G)return;const p=me(),w=window.bzW=p.guns[p.s
   const fov=sight?(w===4||w===8?18:38):on?44:58;if(abs(cam.fov-fov)>.05){cam.fov=mix(cam.fov,fov,1-Math.exp(-dt*16));cam.updateProjectionMatrix()}
   if(sight){const d=V(sin(p.yaw)*cos(p.pitch),sin(p.pitch),-cos(p.yaw)*cos(p.pitch)),eye=V(p.x,p.y+(G.slideT>0?1.0:G.low?1.15:1.62),p.z);cam.position.copy(eye);cam.lookAt(eye.clone().add(d));p.h.holder.visible=false;fp=true}
   else if(fp){fp=false;p.h.holder.visible=true}};
-window.bzMatch=()=>G;window.bzLivre=(x,z,y)=>free(x,z,y);
+window.bzMatch=()=>G;
 const hh=buildHud;buildHud=function(){hh();$$.dz.innerHTML=window.DUCK;$$.dz.setAttribute('aria-label','Abaixar')};
 })();
 
@@ -8950,10 +8951,6 @@ const old=pose;pose=function(h,dt,moving=0,...a){old(h,dt,moving,...a);
 #ui .sx .sxg b{font-size:13px;line-height:1.1}#ui .sx .sxg i{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:center}#ui .sx .sxg i>*{max-width:92%;max-height:100%}#ui .sx .sxg em{font-style:normal;font-size:13px;color:#ffd35a;line-height:1.1}
 #ui .sx footer>div{flex:1;min-width:0;display:flex;flex-direction:column;font-size:14px}#ui .sx footer small{font-size:12px;opacity:.8}#ui .sx footer button.go{background:#e8a317;border-color:#ffd052;color:#1b1204;font-size:16px;padding:6px 18px}#ui .sx footer button.no{background:#3b4154;border-color:#525a70;color:#ccc}</style>
 <style>#emoteBtn{display:none!important}</style>
-
-
-
-
 </body></html><script>
 /* ---- telas de load 3D com Obi, Naty e Kuzan ---- */
 (()=>{
@@ -11486,91 +11483,5 @@ window.bzAdm=async()=>{await carrega();const box=ui.querySelector('.codes12 .scr
  box.insertAdjacentHTML('beforeend','<h2>PAINEL ADM'+selo(role)+'</h2><button id="bzGen">Gerar código de influenciador</button><p id="bzOut" style="user-select:text;font-size:1.4rem"></p>');
  const gen=$('bzGen');gen.onclick=async()=>{gen.disabled=true;try{$('bzOut').textContent=await rpc('bz_new_code')}catch{$('bzOut').textContent='Não deu para gerar. Tente de novo.'}gen.disabled=false}};
 profile=(f=>(...a)=>{f(...a);carrega()})(profile);
-})();
-</script>
-<script>
-/* ===== ADM dentro do jogo ===== */
-(()=>{
-let adm=false;
-const on={aim:0,vel:0,pulo:0,voo:0};let lx,lz,alt=null,sobe=0;
-const css='position:fixed;z-index:99999;border:0;border-radius:8px;padding:8px 12px;color:#fff;font:14px sans-serif;';
-const el=(tag,style,txt)=>{const e=document.createElement(tag);e.style.cssText=style;e.textContent=txt||'';
- for(const t of ['click','pointerdown','touchstart'])e.addEventListener(t,ev=>ev.stopPropagation());document.body.appendChild(e);return e};
-const botao=el('button',css+'left:8px;top:40%;background:#e5202e;display:none','Poderes');
-const painel=el('div',css+'left:70px;top:25%;background:#171a2bee;display:none;gap:6px');
-for(const [k,n] of [['aim','Aimbot'],['vel','Velocidade'],['pulo','Super pulo'],['voo','Voar']]){
- const b=document.createElement('button');b.style.cssText='padding:8px;border:0;border-radius:6px';
- const pinta=()=>{b.textContent=n+(on[k]?': ligado':': desligado');b.style.background=on[k]?'#3ddc6a':'#ddd'};
- b.onclick=()=>{on[k]^=1;alt=null;pinta()};pinta();painel.appendChild(b)}
-botao.onclick=()=>painel.style.display=painel.style.display==='none'?'grid':'none';
-const seta=(txt,top,dir)=>{const b=el('button',css+'right:8px;top:'+top+';background:#1d8cff;display:none;touch-action:none',txt);
- b.addEventListener('pointerdown',()=>sobe=dir);for(const t of ['pointerup','pointercancel','pointerleave'])b.addEventListener(t,()=>sobe=0);return b};
-const cima=seta('Subir','30%',1),baixo=seta('Descer','40%',-1);
-window.bzAdmSet=v=>{adm=v;if(!v){botao.style.display=painel.style.display='none'}};
-let antes=performance.now();
-(function loop(agora){requestAnimationFrame(loop);const dt=Math.min(.05,(agora-antes)/1000||0);antes=agora;
- botao.style.display=adm?'block':'none';
- const G=window.bzMatch?.(),p=G&&!G.over?G.units[0]:null;
- const voando=adm&&on.voo&&p&&p.mode==='ground';
- cima.style.display=baixo.style.display=voando?'block':'none';
- if(!adm||!p||p.dead||p.knock||p.mode!=='ground'){lx=undefined;alt=null;return}
- const livre=window.bzLivre;
- if(on.vel&&lx!==undefined){const dx=p.x-lx,dz=p.z-lz;
-  if(Math.hypot(dx,dz)<1){const x=p.x+dx*.8,z=p.z+dz*.8;if(!livre||livre(x,z,p.y)){p.x=x;p.z=z}}}
- lx=p.x;lz=p.z;
- if(on.pulo&&p.v>6&&p.v<=7.4)p.v=15;
- if(on.voo){alt??=p.y+2;alt+=sobe*9*dt;p.y=alt;p.v=0;p.air=true}
- if(on.aim){let alvo,d=60;for(const u of G.units){if(u===p||u.team===p.team||u.dead||u.knock||u.mode!=='ground')continue;
-   const h=Math.hypot(u.x-p.x,u.z-p.z);if(h<d){d=h;alvo=u}}
-  if(alvo){p.yaw=Math.atan2(alvo.x-p.x,-(alvo.z-p.z));p.pitch=Math.atan2(alvo.y-p.y,d)}}
-})(antes);
-})();
-</script>
-<script>
-/* ===== cargos: ADM, influenciador e vigia (o servidor confere) ===== */
-(()=>{
-const call=async(f,a)=>{const {data:v,error}=await window.bzCloud.rpc(f,a);if(error)throw error;return v};
-const E=t=>String(t??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const caixa=(id,html)=>{let d=document.getElementById(id);if(!d){d=document.createElement('div');d.id=id;document.body.appendChild(d);
-  for(const t of ['click','pointerdown','keydown'])d.addEventListener(t,e=>e.stopPropagation())}
- d.style.cssText='position:fixed;inset:0;z-index:100000;background:#000c;display:grid;place-items:center;color:#fff;font:15px sans-serif';
- d.innerHTML='<div style="background:#171a2b;padding:14px;border-radius:12px;width:min(90vw,380px);max-height:88vh;overflow:auto;display:grid;gap:8px">'+html+'</div>';return d};
-const botao=document.createElement('button');document.body.appendChild(botao);
-botao.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99998;color:#fff;background:#171a2b;border:1px solid #fff;border-radius:8px;padding:8px 12px;display:none';
-let papel=null,ocupado=false;
-function painel(){
- const adm=papel==='adm';
- const d=caixa('bzPainel','<b>'+(adm?'Painel ADM':'Painel do vigia')+'</b><input id="aId" placeholder="ID do jogador"><textarea id="aTxt" rows="3" maxlength="500" placeholder="'+(adm?'Mensagem':'Por que ele é suspeito?')+'"></textarea>'+
-  (adm?'<button data-op="msg">Enviar mensagem</button><button data-op="ban">Banir</button><button data-op="unban">Desbanir</button><button data-op="influ">Gerar código de influenciador</button><button data-op="vigia">Gerar código de vigia</button><button data-op="rel">Ver denúncias</button>':'<button data-op="denuncia">Enviar denúncia</button>')+
-  '<button data-op="ids">Ver IDs dos jogadores</button><button data-op="x">Fechar</button><div id="aOut" style="user-select:text"></div>');
- d.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
-  const op=b.dataset.op,id=d.querySelector('#aId'),pid=id.value.trim(),txt=d.querySelector('#aTxt').value.trim(),out=d.querySelector('#aOut');
-  if(op==='x')return d.remove();
-  if(['msg','ban','unban','denuncia'].includes(op)&&!pid)return out.textContent='Preencha o ID.';
-  if(['msg','denuncia'].includes(op)&&!txt)return out.textContent='Escreva a mensagem.';
-  try{
-   if(op==='influ'||op==='vigia')out.textContent='Código: '+await call('bz2_gerar',{p_papel:op});
-   else if(op==='ids'||op==='rel'){const l=await call(op==='ids'?'bz2_jogadores':'bz2_denuncias');
-    out.innerHTML=l.map(r=>'<p data-id="'+E(r.pid)+'">'+E(r.pid)+' '+E(r.texto)+'</p>').join('')||'Nada por aqui.';
-    out.querySelectorAll('p').forEach(p=>p.onclick=()=>id.value=p.dataset.id)}
-   else{await call('bz2_acao',{p_op:op,p_pid:pid,p_body:txt});out.textContent='Feito.'}
-  }catch{out.textContent='Não deu certo. Tente de novo.'}})}
-botao.onclick=painel;
-function selo(){const n=document.querySelector('.bzp aside .id b');if(!n||n.querySelector('.bz2selo')||!['adm','influ','vigia'].includes(papel))return;
- n.insertAdjacentHTML('beforeend','<span class="bz2selo" style="display:inline-grid;place-items:center;width:1em;height:1em;border-radius:50%;margin-left:.3em;font-size:.8em;color:#fff;-webkit-text-fill-color:#fff;background:'+({adm:'#e5202e',influ:'#f2b705',vigia:'#1d8cff'}[papel])+'">✓</span>')}
-async function status(){
- if(ocupado||!online||data.id==null||!window.bzCloud)return;ocupado=true;
- try{const s=await call('bz2_status',{p_pid:String(data.id),p_nick:String(data.nick||'')});
-  papel=s?.papel;window.bzAdmSet?.(papel==='adm');
-  botao.textContent=papel==='adm'?'ADM':'Vigia';botao.style.display=['adm','vigia'].includes(papel)&&page==='lobby'?'block':'none';
-  if(s?.ban)caixa('bzBan','<b>Esta conta foi banida.</b>');else document.getElementById('bzBan')?.remove();
-  const m=s?.msgs?.[0];
-  if(m&&page==='lobby'&&!document.getElementById('bzAviso')){const d=caixa('bzAviso','<b>Mensagem da equipe</b><p>'+E(m.body)+'</p><button>OK</button>');
-   d.querySelector('button').onclick=async()=>{await call('bz2_lida',{p_id:m.id});d.remove()}}
- }catch{}finally{ocupado=false}}
-const antigo=window.bzSelo;
-window.bzSelo=async c=>{if(online){let r=null;try{r=await call('bz2_redeem',{p_code:c})}catch{}
- if(r){toast(r==='adm'?'Você agora é ADM':r==='influ'?'Você agora é influenciador':'Você agora é vigia');status();return true}}return antigo?antigo(c):false};
-setInterval(status,8000);setInterval(selo,1000);
 })();
 </script>
