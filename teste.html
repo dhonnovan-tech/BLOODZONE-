@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste de conexão</title>
+<body style="font:16px sans-serif;padding:12px;word-break:break-word"><h3>Teste de conexão</h3><div id="r"></div>
+<script>
+const U='https://pdogmxbywvoxtowzuxzv.supabase.co',K='sb_publishable_yCggDhvV1e7yVJC9UiaHHA_0MdLgAGW';
+const log=t=>{const p=document.createElement('p');p.textContent=t;document.getElementById('r').append(p)};
+async function testa(nome,caminho,opc={}){
+  try{const r=await fetch(U+caminho,{...opc,headers:{apikey:K,'Content-Type':'application/json'}});
+    log(nome+': respondeu '+r.status+' '+(await r.text()).slice(0,400))}
+  catch(e){log(nome+': FALHOU ('+e.message+')')}
+}
+(async()=>{
+  log('Endereço: '+location.href);
+  await testa('1. Contas','/auth/v1/health');
+  await testa('2. Configuração','/auth/v1/settings');
+  await testa('3. Função de cadastro','/functions/v1/signup-player',{method:'POST',body:'{}'});
+  log('Fim. Mande um print desta tela.');
+})();
+</script>
