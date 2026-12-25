@@ -1428,7 +1428,7 @@ ${_}`}var O=class extends Error{constructor({message:e,code:r,cause:s,name:n}){v
 ;
 const endpoint='https://pdogmxbywvoxtowzuxzv.supabase.co',publishKey='sb_publishable_yCggDhvV1e7yVJC9UiaHHA_0MdLgAGW';
 ;
-const cloud=makeClient(endpoint,publishKey,{auth:{flowType:'pkce',detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}})
+const cloud=makeClient(endpoint,publishKey,{auth:{flowType:'pkce',detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});window.bzCloud=cloud;
 const labels={pink:'Cabelo rosa',hat:'Chapéu de aventureiro',denim:'Jaqueta jeans',rich:'Peitoral tatuado',night:'Gola alta preta',snow:'Gola alta branca',sky:'Angelical',fire:'Angelical vermelha',azure:'Angelical feminina',ruby:'Angelical vermelha feminina',jazz:'Calça Jazz',combat:'Calça Combate',dino:'Mochila Dino',rabbit:'Coelho Rosa',fox:'Mochila Raposa',eclipse:'Máscara azul ártico',sage:'Barba do velho',jersey:'Regata Dunk Master',shorts:'Short Dunk Master',sneakers:'Tênis Dunk Master',laugh:'LOL',flag:'Bandeirão',finish13:'M1014 Vulcão +5',finish23:'Arte da guerra +5',finish12:'M1014 Vulcão',finish22:'Arte da guerra',wingAv:'Avatar Angelical',wingBg:'Banner Angelical',f5:'Avatar Sakura',f10:'Banner Sakura',p25:'Coelho Sakura'}
 for(let [set,n] of [[10,'Oni'],[11,'Kitsune'],[13,'Sombra Roxa • M'],[14,'Sombra Roxa • F']])['Cabelo','Peitoral','Calça','Botas','Máscara'].forEach((k,i)=>labels['f'+set+i]=k+' '+n)
 Object.assign(labels,{rzMint:'Tênis Astro • Verificados',rzWhite:'I ♥ Bloodzone branca • Equipe',rzBlack:'I ♥ Bloodzone preta • Equipe'})
@@ -7265,7 +7265,7 @@ function kill(u,from){if(u===me())G.deathT??=G.t;
  u.guns.forEach((g,i)=>g!=null&&drop('gun',u.x+rnd(-1,1),u.z+rnd(-1,1),u.y,g));
  if(u.med)drop('med',u.x+.8,u.z,u.y,1);if(!u.i&&u.reserve)drop('ammo',u.x,u.z-.9,u.y,1);u.pack=false;u.reserve=0;if(u.armor>0)drop('armor',u.x-.8,u.z,u.y,u.armor);if(u.helmet>0)drop('helmet',u.x+.8,u.z,u.y,u.helmet);
  const b=group(root,u.x,u.y,u.z);if(!u.team)box(b,glow(0x54ffb0),0,.6,0,.05,.5,.05); /* sem caixa: só o loot; marcador p/ reviver aliado */
- u.banner={x:u.x,z:u.z,o:b};u.guns=[null,null];u.med=0;
+ u.banner={x:u.x,z:u.z,o:b,t:G.t};u.guns=[null,null];u.med=0;
  /* sem ninguém de pé, o trio inteiro cai */
  const s=squad(u.team);if(!s.some(alive))s.forEach(a=>a.knock&&kill(a,from));
  checkEnd();
@@ -7407,7 +7407,8 @@ function autoPick(u){
   else if(it.type==='ammo'){if(u.i||u.reserve>=capOf(u,'ammo'))continue;u.reserve=min(capOf(u,'ammo'),u.reserve+30)}
   else{if(u[it.type]>=capOf(u,it.type))continue;u[it.type]=(u[it.type]||0)+1}
   take(it);if(u===me())fx('take',.7)}
- for(let a of squad(u.team))if(a!==u&&a.dead&&a.banner&&hypot(a.banner.x-u.x,a.banner.z-u.z)<2&&!u.banners.includes(a)){squad(u.team).forEach(s=>s.banners=s.banners.filter(x=>x!==a));u.banners.push(a);if(u===me()){msg('Cartão de '+a.name+' recolhido — leve a um farol verde');fx('equip')}}
+ for(let a of squad(u.team))if(a.dead&&a.banner&&G.t-a.banner.t>90&&!squad(a.team).some(s=>s.banners.includes(a))){root.remove(a.banner.o);a.banner=null;if(a.team===0)msg('O cartão de '+a.name+' sumiu')}
+for(let a of squad(u.team))if(a!==u&&a.dead&&a.banner&&hypot(a.banner.x-u.x,a.banner.z-u.z)<2&&!u.banners.includes(a)){squad(u.team).forEach(s=>s.banners=s.banners.filter(x=>x!==a));u.banners.push(a);if(u===me()){msg('Cartão de '+a.name+' recolhido — leve a um farol verde');fx('equip')}}
 }
 
 /* ---------- bots ---------- */
@@ -11303,3 +11304,22 @@ addEventListener('click',ev=>{if(ev.target.closest?.('[data-do="brhud"]')){ev.st
 #ui .player[data-do=profile]>span:not(.face10){display:none!important}
 #ui .player[data-do=profile]{width:auto!important;min-width:0!important;padding-right:.5rem!important}
 #ui .bzicons{top:54px!important}</style>
+
+<script>
+/* ===== código, selos e ADM (quem manda é o servidor) ===== */
+(()=>{
+let role=null,dono=null;
+const selo=r=>r?'<span title="'+(r==='adm'?'ADM':'Verificado')+'" style="display:inline-grid;place-items:center;width:1.1em;height:1.1em;border-radius:50%;margin-left:.35em;font-size:.9em;color:#fff;background:'+(r==='adm'?'#e5202e':'#1d8cff')+'">✓</span>':'';
+const rpc=async(f,a)=>{const {data:v,error}=await window.bzCloud.rpc(f,a);if(error)throw error;return v};
+function pinta(){const b=ui.querySelector('.bzp header');if(!b)return;const n=ui.querySelector('.bzp aside .id b');if(n)n.innerHTML=esc(data.nick)+selo(role)}
+async function carrega(){if(dono!==data.id){role=null;dono=data.id}if(online&&!data.guest)try{role=await rpc('bz_role')}catch{}pinta()}
+function painel(){
+ pop('<h2>CÓDIGO'+selo(role)+'</h2>'+(role==='adm'?'<p>Painel ADM</p><button class="primary" id="bzGen">Gerar código de influenciador</button><p id="bzOut" style="user-select:text;font-size:1.4rem"></p>':'')+'<input id="bzCode" maxlength="16" autocomplete="off" placeholder="Digite o código"><p id="bzNote" role="status"></p><div class="row">'+btn('profile','Voltar','secondary')+'<button class="primary" id="bzOk">Usar código</button></div>','rename9');
+ const gen=$('bzGen');if(gen)gen.onclick=async()=>{gen.disabled=true;try{$('bzOut').textContent=await rpc('bz_new_code')}catch{$('bzOut').textContent='Não deu para gerar. Tente de novo.'}gen.disabled=false};
+ $('bzOk').onclick=async()=>{const c=$('bzCode').value.trim(),n=$('bzNote');if(!c)return;n.textContent='Conferindo…';
+  try{const v=await rpc('bz_redeem',{p_code:c});if(v==='adm'||v==='verificado'){role=v;painel();toast(v==='adm'?'Você agora é ADM':'Conta verificada')}else n.textContent={espere:'Muitas tentativas. Espere 1 hora.',ja_tem:'Esta conta já tem um selo.',login:'Entre na sua conta.'}[v]||'Código inválido.'}catch{n.textContent='Servidor de códigos indisponível.'}};
+}
+actions.bzKey=async()=>{if(!online||data.guest)return toast('Crie uma conta para usar códigos');await carrega();painel()};
+profile=(f=>(...a)=>{f(...a);ui.querySelector('.bzp header [data-do=bzCustom]')?.insertAdjacentHTML('beforebegin',btn('bzKey','🔑 Código'));carrega()})(profile);
+})();
+</script>
