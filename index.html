@@ -5144,7 +5144,8 @@ async function google10(){
  let user
  if(act==='auth10'){
  let email=val10('mail10').trim().toLowerCase(),password=val10('pass10'),nickname=normalizeNick11(val10('nick10')),accountName=nickname,create=mode10!=='signin'
- if(!/^\S+@\S+\.\S+$/.test(email)||!password||create&&(!nickname||password.length<8))throw Error('Confira os campos: a senha precisa de 8 caracteres ou mais.')
+ const falta=create&&!nickname?'preencha o seu nome no jogo.':!/^\S+@\S+\.\S+$/.test(email)?'digite um e-mail completo, como nome@gmail.com.':!password?'digite a senha.':create&&password.length<8?'a senha precisa de 8 caracteres ou mais.':''
+ if(falta)throw Error('Confira os campos: '+falta)
  let verify=false
  if(create){
    if(localStorage.rzProof)localStorage.rzLink=email
@@ -5154,10 +5155,10 @@ async function google10(){
    let res=null,answer={}
    try{res=await fetch(endpoint+'/functions/v1/signup-player',{method:'POST',headers:{apikey:publishKey,'Content-Type':'application/json'},body:JSON.stringify({email,password,name:accountName,nick:nickname}),signal:ctrl.signal});answer=await res.json().catch(()=>({}))||{}}catch{res=null}
    if(res&&res.ok&&(answer.ok||answer.verify))verify=!!answer.verify
-   else if(!res||[401,403,404].includes(res.status)||res.status>=500)verify=true /* função de cadastro fora do ar: cadastra direto no Supabase Auth */
+   else if(!res||![422,429].includes(res.status))verify=true /* função de cadastro fora do ar: cadastra direto no Supabase Auth */
    else{
     localStorage.removeItem('rzLink')
-    throw Error(res.status===429?'Muitas tentativas. Tente mais tarde.':res.status===422?'Cadastro indisponível. Confira o e-mail ou entre na sua conta.':'Confira os campos do cadastro.')
+    throw Error(res.status===429?'Muitas tentativas. Tente mais tarde.':'Cadastro indisponível. Confira o e-mail ou entre na sua conta.')
    }
   }finally{clearTimeout(timer)}
  }
