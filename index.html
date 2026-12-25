@@ -11309,7 +11309,7 @@ addEventListener('click',ev=>{if(ev.target.closest?.('[data-do="brhud"]')){ev.st
 /* ===== código, selos e ADM (quem manda é o servidor) ===== */
 (()=>{
 let role=null,dono=null;
-const selo=r=>r?'<span title="'+(r==='adm'?'ADM':'Verificado')+'" style="display:inline-grid;place-items:center;width:1.1em;height:1.1em;border-radius:50%;margin-left:.35em;font-size:.9em;color:#fff;background:'+(r==='adm'?'#e5202e':'#1d8cff')+'">✓</span>':'';
+const selo=r=>r?'<span title="'+(r==='adm'?'ADM':'Verificado')+'" style="display:inline-grid;place-items:center;width:1.1em;height:1.1em;border-radius:50%;margin-left:.35em;font-size:.9em;color:#fff;background:'+(r==='adm'?'#e5202e':'#1d8cff')+' !important;-webkit-text-fill-color:#fff">✓</span>':'';
 const rpc=async(f,a)=>{const {data:v,error}=await window.bzCloud.rpc(f,a);if(error)throw error;return v};
 function pinta(){const b=ui.querySelector('.bzp header');if(!b)return;const n=ui.querySelector('.bzp aside .id b');if(n)n.innerHTML=esc(data.nick)+selo(role)}
 async function carrega(){if(dono!==data.id){role=null;dono=data.id}if(online&&!data.guest)try{role=await rpc('bz_role')}catch{}pinta()}
