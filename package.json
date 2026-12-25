@@ -1,0 +1,12 @@
+{
+  "name": "bloodzone-online",
+  "version": "1.0.0",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": "20.x" },
+  "dependencies": {
+    "@colyseus/core": "0.15.57",
+    "@colyseus/ws-transport": "0.15.3",
+    "colyseus": "0.15.57",
+    "express": "4.21.2"
+  }
+}
