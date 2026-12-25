@@ -1434,7 +1434,7 @@ for(let [set,n] of [[10,'Oni'],[11,'Kitsune'],[13,'Sombra Roxa • M'],[14,'Somb
 Object.assign(labels,{rzMint:'Tênis Astro • Verificados',rzWhite:'I ♥ Bloodzone branca • Equipe',rzBlack:'I ♥ Bloodzone preta • Equipe'})
 async function rpc(op,p={},g=null,ms=12000){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms)
- try{const {data:v,error}=await cloud.rpc('rush_v11',{op,p:typeof data==='object'&&['load','new','link','inbox','take'].includes(op)?{...p,build169:52}:p,g}).abortSignal(ctrl.signal);if(error)throw new Error(error.code==='P0001'?error.message:'Servidor indisponível. Tente novamente.');return v}
+ try{const {data:v,error}=await cloud.rpc('rush_v11',{op,p:typeof data==='object'&&['load','new','link','inbox','take'].includes(op)?{...p,build169:52}:p,g}).abortSignal(ctrl.signal);if(error)throw new Error(error.code==='P0001'?error.message:'Servidor indisponível. Tente novamente. ['+(error.code||'')+' '+error.message+']');return v}
  finally{clearTimeout(timer)}
 }
 
@@ -5155,7 +5155,7 @@ async function google10(){
    let answer=await res.json()
    if(!res.ok||!(answer.ok||answer.verify)){
     localStorage.removeItem('rzLink')
-     throw Error(res.status===429?'Muitas tentativas. Tente mais tarde.':res.status===422?'Cadastro indisponível. Confira o e-mail ou entre na sua conta.':'Confira os campos do cadastro.')
+     throw Error(res.status===429?'Muitas tentativas. Tente mais tarde.':res.status===422?'Cadastro indisponível. Confira o e-mail ou entre na sua conta.':'Cadastro falhou: erro '+res.status+' '+(answer.error||answer.message||answer.code||''))
    }
    verify=!!answer.verify
   }finally{clearTimeout(timer)}
@@ -5181,7 +5181,7 @@ async function google10(){
  secret10=null;localStorage.rzAccount=v.nick||nick
  if(act==='auth10'&&mode10==='create'){localStorage.removeItem('rzAuto');return login10()}
  localStorage.rzAuto='resume10';enter10(v)
- }catch(e){localStorage.removeItem('rzAuto');if(act==='guest10'&&!/banida|Conta indisponível/.test(e.message)){enter10(null);toast('Servidor indisponível • treino offline neste aparelho');return}if(e.message==='Entre novamente.'&&localStorage.rzAccount){localStorage.removeItem('rzAccount');return login10('','Entre novamente.')}if($('pct10'))login10('','Entre novamente.');if($('msg10'))$('msg10').textContent=({'Invalid login credentials':'E-mail ou senha inválidos.','Email not confirmed':'Confirme o e-mail primeiro.'})[e.message]||(/banida|campos|Conta|novamente|Cadastro|tentativas/.test(e.message)?e.message:'Online indisponível. Tente novamente.')}
+ }catch(e){localStorage.removeItem('rzAuto');if(act==='guest10'&&!/banida|Conta indisponível/.test(e.message)){enter10(null);toast('Servidor indisponível • treino offline neste aparelho');return}if(e.message==='Entre novamente.'&&localStorage.rzAccount){localStorage.removeItem('rzAccount');return login10('','Entre novamente.')}if($('pct10'))login10('','Entre novamente.');if($('msg10'))$('msg10').textContent=({'Invalid login credentials':'E-mail ou senha inválidos.','Email not confirmed':'Confirme o e-mail primeiro.'})[e.message]||(/banida|campos|Conta|novamente|Cadastro|tentativas/.test(e.message)?e.message:'Online indisponível. Tente novamente. ['+e.message+']')}
  finally{busy10=false}
 }
 function prefs10(){
