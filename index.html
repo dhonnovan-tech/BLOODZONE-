@@ -11296,3 +11296,7 @@ window.bzEditarHud=editar;
 addEventListener('click',ev=>{if(ev.target.closest?.('[data-do="brhud"]')){ev.stopImmediatePropagation();editar()}},true);
 })();
 </script>
+<style>/* lobby: perfil só com a caveira; ícones logo abaixo dele */
+#ui .player[data-do=profile]>span:not(.face10){display:none!important}
+#ui .player[data-do=profile]{width:auto!important;min-width:0!important;padding-right:.5rem!important}
+#ui .bzicons{top:54px!important}</style>
