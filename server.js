@@ -5,10 +5,12 @@ const MAX = 100, MIN = 35, WAIT = Number(process.env.WAIT || 30); // segundos pr
 
 class Partida extends Room {
   onCreate({ mode }) {
-    this.maxClients = MAX; this.sz = String(mode).startsWith('solo') ? 1 : 3;
+    this.x1 = mode === 'x1';
+    this.maxClients = this.x1 ? 2 : MAX; this.sz = this.x1 || String(mode).startsWith('solo') ? 1 : 3;
     this.started = false; this.slots = new Map(); this.left = WAIT;
     this.clock.setInterval(() => {
       if (this.started || !this.clients.length) return;
+      if (this.x1) return this.clients.length === 2 ? this.begin() : this.broadcast('wait', { n: 1, left: 0 });
       if (--this.left <= 0 || this.clients.length >= MAX) this.begin();
       else this.broadcast('wait', { n: this.clients.length, left: this.left });
     }, 1000);
@@ -29,7 +31,7 @@ class Partida extends Room {
     const seed = Math.floor(Math.random() * 1e9), looks = {};
     this.clients.forEach((c, i) => { this.slots.set(c.sessionId, i); looks[i] = c.userData || {}; });
     this.humanos = new Set(this.slots.values());
-    const total = Math.ceil(Math.max(MIN, this.clients.length) / this.sz) * this.sz; // times completos
+    const total = Math.ceil(Math.max(this.x1 ? 2 : MIN, this.clients.length) / this.sz) * this.sz; // times completos
     this.clients.forEach((c, i) => c.send('go', { seed, slot: i, total, sz: this.sz, looks, host: c === this.host }));
   }
   onLeave(c) {

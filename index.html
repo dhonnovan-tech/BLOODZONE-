@@ -8223,13 +8223,20 @@ const nu=drawUnit;drawUnit=function(u,dt){nu(u,dt);const n=NET&&u.remote&&u.net;
  if(n.slide){u.h.root.rotation.x=-.85;u.h.root.position.y=u.y+.12}else if(n.low){u.h.root.position.y=u.y-.35;u.h.root.rotation.x=.3}}};
 const nz=nextCircle;nextCircle=function(z){return NET?comSemente(NET.seed+z.i*97+1,()=>nz(z)):nz(z)};
 const estado=u=>({s:slotDe(u),x:u.x,y:u.y,z:u.z,yaw:u.yaw,pitch:u.pitch,speed:u.speed,mode:u.mode,air:u.air,hp:u.hp,guns:u.guns,slot:u.slot,knock:u.knock});
+/* X1: dois jogadores, no chão, armados, em área pequena */
+const x1arma=()=>{const [,px,pz]=POIS[NET.seed%POIS.length];G.ship.on=false;G.shipM.visible=false;
+ G.units.forEach(u=>{const l=slotDe(u)?1:-1;let x=px+l*14,z=pz;for(let i=1;i<60&&!free(x,z,window.bzH?.(x,z)||0,.6);i++)z=pz+(i%2?1:-1)*Math.ceil(i/2);
+  Object.assign(u,{mode:'ground',air:false,x,z,y:window.bzH?.(x,z)||0,v:0,vx:0,vz:0,yaw:-l*Math.PI/2,pitch:0,guns:[0,2],slot:0,ammo:[guns[0].cap,guns[2].cap],reserve:300,armor:2,helmet:2,med:3})});
+ Object.assign(G.zone,{x:px,z:pz,r:45,x0:px,z0:pz,r0:45,nx:px,nz:pz,nr:45,i:0,t:0});msg('X1! Elimine o adversário')};
 const nup=update;update=function(dt){nup(dt);
- if(!NET||!G||G.wait)return;const p=me();
+ if(!NET||!G||G.wait)return;
+ if(NET.x1){if(!G.x1ok){G.x1ok=true;x1arma()}G.zone.t=0;G.evA=G.evB=1e9}
+ const p=me();
  if((enviar+=dt)>.1){enviar=0;NET.room.send('pos',{...estado(p),slide:G.slideT>0,low:!!G.low});
   if(NET.host)NET.room.send('bots',{b:G.units.filter(u=>u.bot&&!u.dead).map(estado)})}};
 /* roupa de cada jogador */
 const meuVisual=()=>({champ,skin:data.skinSel?.[champ]||0,sex:data.sex,outfit:data.outfit,nick:data.nick});
-function comecar({seed,slot,total,sz,looks,host}){Object.assign(NET,{seed,slot,sz,host});window.bzSolo=sz===1;window.bzN=total;
+function comecar({seed,slot,total,sz,looks,host}){Object.assign(NET,{seed,slot,sz,host,x1:window.bzMode==='x1'});window.bzSolo=sz===1;window.bzN=total;
  window.bzLook={};for(const s in looks)window.bzLook[troca(+s)]=looks[s];
  comSemente(seed,()=>{BR.start()});window.bzN=0;window.bzLook=null;
  G.wait.joined=G.units.length;G.wait.t=999;G.wait.left=0;
@@ -8242,7 +8249,7 @@ window.bzOnline=async offline=>{
  let room,fora=false;d.onclick=e=>{e.stopPropagation();if(e.target.closest('button')){fora=true;room?.leave();NET=null;quit()}};
  const p=d.querySelector('p');
  try{room=await new Colyseus.Client(url).joinOrCreate('partida',{mode:window.bzMode,look:meuVisual()});if(fora||el!==d)return room.leave();NET={room};
-  room.onMessage('wait',m=>{if(el!==d){fora=true;room.leave();NET=null;return}p.textContent=m.n+' jogador(es) • começa em '+m.left+' s'});
+  room.onMessage('wait',m=>{if(el!==d){fora=true;room.leave();NET=null;return}p.textContent=window.bzMode==='x1'?'X1 • Procurando adversário…':m.n+' jogador(es) • começa em '+m.left+' s'});
   room.onMessage('go',m=>{if(el!==d)return;d.remove();el=null;comecar(m)});
   const dados=m=>{const u=unidade(m.s);if(u&&u.remote){if(!u.net){u.x=m.x;u.y=m.y;u.z=m.z}u.net=m}};
   room.onMessage('pos',dados);room.onMessage('bots',m=>{if(G)m.b.forEach(dados)});
@@ -9852,14 +9859,14 @@ paint();
 </style>
 <script>
 (()=>{
-const M={trio_bot:['TRIO ONLINE','Normal'],solo_bot:['SOLO ONLINE','Normal'],trio_rank:['TRIO RANQUEADO ONLINE','Vale pontos'],solo_rank:['SOLO RANQUEADO ONLINE','Vale pontos'],x1:['X1','1 contra 1']};
+const M={trio_bot:['TRIO ONLINE','Normal'],solo_bot:['SOLO ONLINE','Normal'],trio_rank:['TRIO RANQUEADO ONLINE','Vale pontos'],solo_rank:['SOLO RANQUEADO ONLINE','Vale pontos'],x1:['X1 ONLINE','1 contra 1']};
 const TIERS=[[1400,'Lenda'],[1000,'Mestre'],[850,'Elite'],[700,'Diamante'],[450,'Platina'],[250,'Ouro'],[100,'Prata'],[0,'Bronze']];
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 let mode=M[get('bzMode')]?get('bzMode'):'trio_bot';
 const pts=()=>+(get('bzRank')??Math.max(+get('bzRank_trio_rank')||0,+get('bzRank_solo_rank')||0))||0,tier=p=>TIERS.find(t=>p>=t[0])[1];
 const sub=m=>m.endsWith('rank')?tier(pts(m))+' • '+pts(m)+' pts':M[m][1];
 const br=actions.brPlay;
-function play(){window.bzSolo=mode.startsWith('solo');window.bzMode=mode;mode==='x1'?window.duelSearch():window.bzOnline(br)}
+function play(){window.bzSolo=mode.startsWith('solo');window.bzMode=mode;if(mode==='x1'){window.bzSolo=true;window.bzOnline(()=>{actions.home();toast('Sem conexão com o servidor')})}else window.bzOnline(br)}
 actions.brPlay=actions.search=play;search=play;
 const record=window.brRecord;
 const add=(m,d,saiu)=>{if(!saiu&&pts()<100)d=Math.max(5,d);const p=Math.max(0,pts()+d);set('bzRank',p);return (d>=0?'+':'')+d+' pts • '+tier(p)+' ('+p+' pts)'};
