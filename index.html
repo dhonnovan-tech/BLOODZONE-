@@ -5084,7 +5084,7 @@ function enter10(v){music150=true;releaseGarden13();prev=performance.now();
  refreshDay();syncMoves();rememberQuality49();size();applyLayout();rebuild();homeMenu();lobbyDraw(0);renderer.render(scene,cam);$('app').animate([{filter:'brightness(.25)'},{filter:'brightness(1)'}],{duration:550,easing:'ease-out'});if(!online)toast('Treino offline • progresso salvo neste aparelho')
 }
 async function exit10(){
- await Promise.all([flush10(),presence163(true)]);online=localPlay=false;secret10=null;lastReport=null;localStorage.removeItem('rzAuto')
+ await Promise.all([flush10(),presence163(true)]);online=localPlay=false;secret10=null;lastReport=null;localStorage.removeItem('rzAuto');localStorage.removeItem('rzAccount')
  await cloud.auth.signOut({scope:'local'}).catch(()=>{});login10()
 }
 function portrait10(u){return '<span class="face10">'+img(u.avatar===3?eagle12:u.avatar===2?wingA:u.avatar?sakuraImages.av:assets.avatar,'avatar')+(u.verified&&u.visible?(u.pro151?proSeal151:u.team141?teamSeal141():seal13):'')+'</span>'}
@@ -5107,7 +5107,8 @@ function login10(mode='',note=''){
  state='home';page='login';music150=true;syncMusic();mode10=mode
  let signup=mode==='create'||mode==='link',nickOnly=mode==='firstNick',link=mode==='link',panel=''
  if(!mode){
- panel='<div class="buttons11 main12"><small>PROTOCOLO DE ELITE　 /　 ZONA ZERO</small>'+'<div class="row">'+btn('create10','Criar conta','primary')+btn('guest10','Convidado')+'</div><div id="msg10" role="status">'+esc(note)+'</div></div>'
+ const account=localStorage.rzAccount;if(account&&!note)note='Conta: '+account
+ panel='<div class="buttons11 main12"><small>PROTOCOLO DE ELITE　 /　 ZONA ZERO</small>'+'<div class="row">'+(account?btn('play10','Jogar','primary'):btn('create10','Criar conta','primary'))+btn('guest10','Convidado')+'</div><div id="msg10" role="status">'+esc(note)+'</div></div>'
  }else if(mode==='aviso'){
   panel='<section class="account11 scroll"><div class="between"><h2>Atenção</h2>'+btn('back10',icon('close'),'close11')+'</div><p>A conta convidado pode ser apagada ou perdida se você desinstalar o jogo.</p><p>Para salvar seus dados, crie uma conta com o seu Gmail.</p>'+btn('create10','Criar conta','primary')+btn('guestOk10','Continuar como convidado','secondary')+'<div id="msg10" role="status">'+esc(note)+'</div></section>'
   }else{
@@ -5136,6 +5137,7 @@ async function google10(){
  try{
  if(act==='guest10'){
  if((await cloud.auth.getSession()).data.session)await cloud.auth.signOut({scope:'local'})
+ localStorage.removeItem('rzAccount')
  secret10=localStorage.rzProof||=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')
  let v=await send10('new',{},5500);localStorage.rzAuto=act;return enter10(v)
  }
@@ -5176,14 +5178,16 @@ async function google10(){
   try{v=await rpc('load')}catch(e){if(e.message==='Conta indisponível')return login10('firstNick');throw e}
  }else v=await rpc(link?'link':'new',{nick},link||null)
  if(link){localStorage.removeItem('rzProof');localStorage.removeItem('rzLink')}
- secret10=null;localStorage.rzAuto='resume10';enter10(v)
- }catch(e){localStorage.removeItem('rzAuto');if(act==='guest10'&&!/banida|Conta indisponível/.test(e.message)){enter10(null);toast('Servidor indisponível • treino offline neste aparelho');return}if($('pct10'))login10('','Entre novamente.');if($('msg10'))$('msg10').textContent=({'Invalid login credentials':'E-mail ou senha inválidos.','Email not confirmed':'Confirme o e-mail primeiro.'})[e.message]||(/banida|campos|Conta|novamente|Cadastro|tentativas/.test(e.message)?e.message:'Online indisponível. Tente novamente.')}
+ secret10=null;localStorage.rzAccount=v.nick||nick
+ if(act==='auth10'&&mode10==='create'){localStorage.removeItem('rzAuto');return login10()}
+ localStorage.rzAuto='resume10';enter10(v)
+ }catch(e){localStorage.removeItem('rzAuto');if(act==='guest10'&&!/banida|Conta indisponível/.test(e.message)){enter10(null);toast('Servidor indisponível • treino offline neste aparelho');return}if(e.message==='Entre novamente.'&&localStorage.rzAccount){localStorage.removeItem('rzAccount');return login10('','Entre novamente.')}if($('pct10'))login10('','Entre novamente.');if($('msg10'))$('msg10').textContent=({'Invalid login credentials':'E-mail ou senha inválidos.','Email not confirmed':'Confirme o e-mail primeiro.'})[e.message]||(/banida|campos|Conta|novamente|Cadastro|tentativas/.test(e.message)?e.message:'Online indisponível. Tente novamente.')}
  finally{busy10=false}
 }
 function prefs10(){
  pop('<div class="profile13">'+portrait10(data)+'<div><h2>PERFIL</h2><p>'+esc(data.nick)+'　•　'+(online?(data.guest?'Convidado':'Conta vinculada'):'Treino local')+'</p></div></div><div class="col">'+btn('bio14','Editar bio','secondary')+btn('closet1','Avatar e banner','secondary')+(!data.guest?btn('edit','Trocar nick　'+dimas(renameCost),'primary'):'')+(online&&data.guest?btn('link10','Vincular e-mail e manter progresso','primary'):'')+(data.verified?btn('seal10',data.visible?'Ocultar verificado':'Mostrar verificado','secondary'):'')+(lastReport?btn('report10','Denunciar último adversário','secondary'):'')+btn('exit10',online?'Sair da conta':'Voltar ao login','secondary')+btn('profile','Voltar','primary')+'</div>','prefs13 scroll')
 }
-function codes10(){return online?'<p>Resgate o prêmio no correio.</p><div class="row"><input id="code10" placeholder="Seu código" maxlength="32">'+btn('redeem10','Confirmar','primary')+'</div>'+(data.verified?btn('mycodes10','Códigos para seguidores','secondary'):''):'Entre em uma conta online para resgatar códigos.'}
+function codes10(){return online?'<p>Resgate o prêmio no correio.</p><div class="row"><input id="code10" placeholder="00000" maxlength="5" inputmode="numeric">'+btn('redeem10','Confirmar','primary')+'</div>'+(data.verified?btn('mycodes10','Códigos para seguidores','secondary'):''):'Entre em uma conta online para resgatar códigos.'}
 const proSeal151='<i class="seal13 pro151" role="img" aria-label="Verificado PRO"><svg viewBox="0 0 120 120"><path fill="#522707" stroke="#ffdb62" stroke-width="5" d="M21 58 5 24 38 34 60 5 82 34 115 24 99 58H107V98L60 117 13 98V58Z"/><path fill="#ffca17" d="M18 33 35 39 49 57H34ZM39 40 60 15 80 40 72 47 60 32 51 42H60L69 53 86 39 103 33 87 57H56Z"/><path fill="none" stroke="#fff08c" stroke-width="7" d="M26 97V67H43V82H26M53 97V67H70V81H53M60 81L72 97M81 67H96V94H81Z"/></svg></i>'
 const seal13='<i class="seal13" role="img" aria-label="Verificado"><svg viewBox="0 0 100 110"><path d="M50 7 94 31 94 80 50 104 6 80 6 31Z" fill="#651206"/><path fill="#ffe14e" d="M28 28H42L50 69 60 28H74L56 85H44Z"/></svg></i>'
 // Os modelos do painel anterior só enviam seal, título e texto.
@@ -5288,11 +5292,11 @@ function report10(){
 }
 function action10(a){
  let [k,i]=a.split('-'),fn=action14(k,i)||mailAction13(k,i)||{
-  signin10:()=>login10('signin'),create10:()=>login10('create'),guest10:()=>{if(busy10)return;if(!localStorage.rzProof&&!localStorage.rzGuestAviso)return login10('aviso');access10('guest10')},guestOk10:()=>{if(busy10)return;localStorage.rzGuestAviso='1';access10('guest10')},auth10:()=>access10(a),nickGo10:()=>access10(a),google10:()=>google10(),back10:back11,
+  signin10:()=>login10('signin'),create10:()=>login10('create'),guest10:()=>{if(busy10)return;if(!localStorage.rzProof&&!localStorage.rzGuestAviso)return login10('aviso');access10('guest10')},guestOk10:()=>{if(busy10)return;localStorage.rzGuestAviso='1';access10('guest10')},play10:()=>access10('resume10'),auth10:()=>access10(a),nickGo10:()=>access10(a),google10:()=>google10(),back10:back11,
   local10:async()=>{if(busy10){toast('Aguarde a tentativa de conexão.');return}localStorage.removeItem('rzAuto');enter10(null)},
   friends12:()=>social12('friends'),see12:()=>social12('view',+i),add12:()=>social12('invite',Number(val10('who12'))),yes12:()=>social12('accept',+i),no12:()=>social12('reject',+i),profileGear:prefs10,exit10,link10:async()=>{await flush10();login10('link')},
   seal10:async()=>{take10(await send10('toggle'));profile()},
-  redeem10:async()=>{let code=val10('code10').replace(/\s/g,'').toUpperCase();if(!code)return toast('Digite um código');take10(await send10('redeem',{code}));await inbox10();toast('Prêmio enviado ao correio')},
+  redeem10:async()=>{let code=val10('code10').replace(/\s/g,'').toUpperCase();if(!code)return toast('Digite um código');try{take10(await send10('redeem',{code}))}catch(e){if(await window.bzSelo?.(code))return;throw e}await inbox10();toast('Prêmio enviado ao correio')},
   mycodes10:async()=>{let codes=await send10('codes');pop('<h2>PARA SEGUIDORES</h2><div class="scroll list10">'+(codes.map(c=>'<p>'+c.items.map(k=>esc(labels[k]||k)).join(' ')+(c.amount?dimas(c.amount):'')+'<input readonly onclick="this.select()" value="'+esc(c.code)+'">'+(c.used?'Usado':'Disponível')+'</p>').join('')||'Nenhum código recebido.')+'</div>'+btn('set5','Voltar','secondary'))},
   report10,cancel10:()=>$('reportBox')?.remove(),submit10:async()=>{await send10('report',{...lastReport,reason:val10('reason10'),detail:val10('detail10')});data.sent13=[{id:Date.now(),due:new Date().toISOString(),title:val10('reason10'),body:'ID '+lastReport.target+' • Enviada para análise.\n'+val10('detail10')},...(data.sent13||[])].slice(0,12);save();$('reportBox')?.remove();toast('Denúncia enviada')},
   ice10:()=>spinIce(+i),iceWear:()=>wearIce(),iceBack:()=>iceEvent(iceSex),iceSwitch:()=>iceEvent(1-iceSex),icePack:()=>iceEvent(iceSex,true),iceClaim:()=>iceClaim(+i),
@@ -5306,7 +5310,8 @@ function action10(a){
 window.rzBack=()=>{if($('reportBox'))$('reportBox').remove();else if(page==='login')back11();else if(paused)resume();else if(playable())pauseMenu();else if(state==='home')homeMenu()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&online)flush10()})
 function codes12(){
- openPanel('CÓDIGOS','<section class="codes12" style="--hero:url('+snowPic+')"><div class="scroll"><h2>RESGATAR RECOMPENSAS</h2><label for="code10">Digite o código recebido</label><input id="code10" placeholder="XXXX XXXX XXXX XXXX" maxlength="32" autocomplete="off" spellcheck="false">'+(online?btn('redeem10','Confirmar')+(data.verified?btn('mycodes10','Códigos para seguidores'):''):'<b>Entre no modo online para confirmar.</b>')+'<p>Use cada código uma única vez. Depois de confirmar, abra o correio e colete seu prêmio.</p></div></section>',false,'set0')
+ openPanel('CÓDIGOS','<section class="codes12"><div class="scroll"><h2>RESGATAR RECOMPENSAS</h2><label for="code10">Digite o código recebido</label><input id="code10" placeholder="00000" maxlength="5" inputmode="numeric" autocomplete="off" spellcheck="false">'+(online?btn('redeem10','Confirmar')+(data.verified?btn('mycodes10','Códigos para seguidores'):''):'<b>Entre no modo online para confirmar.</b>')+'<p>Use cada código uma única vez. Depois de confirmar, abra o correio e colete seu prêmio.</p></div></section>',false,'set0')
+ window.bzAdm?.()
 }
 
 let lastSocial12='friends12'
@@ -8220,7 +8225,7 @@ const nd=damage;damage=function(u,amt,from,head){
  if(from?.remote)return; /* quem atira é quem avisa o acerto */
  if(u.remote){if(from&&meu(from)){NET.room.send('hit',{to:slotDe(u),s:slotDe(from),amt,head});if(from===me())G.hitT=.15}return}
  return nd(u,amt,from,head)};
-const nk=kill;kill=function(u,from){if(NET&&u.remote&&!aplicando)return;const vivo=!u.dead;nk(u,from);if(NET&&vivo&&u.dead&&meu(u))NET.room.send('dead',{s:slotDe(u)})};
+const nk=kill;kill=function(u,from){if(NET&&u.remote&&!aplicando)return;const vivo=!u.dead;nk(u,from);if(NET&&vivo&&u.dead&&meu(u))NET.room.send('dead',{s:slotDe(u),f:from?slotDe(from):-1})};
 const nb=botStep;botStep=function(u,dt){if(!NET||!u.remote)return nb(u,dt);const n=u.net;if(!n||u.dead)return;
  const k=Math.min(1,dt*12);u.x+=(n.x-u.x)*k;u.y+=(n.y-u.y)*k;u.z+=(n.z-u.z)*k;for(const c of ['yaw','pitch','speed','mode','air','hp','guns','slot','knock'])u[c]=n[c]};
 const nu=drawUnit;drawUnit=function(u,dt){nu(u,dt);const n=NET&&u.remote&&u.net;if(n&&!u.dead&&u.mode==='ground'&&u.h.holder.visible){
@@ -8239,7 +8244,7 @@ const nup=update;update=function(dt){nup(dt);
  if((enviar+=dt)>.1){enviar=0;NET.room.send('pos',{...estado(p),slide:G.slideT>0,low:!!G.low});
   if(NET.host)NET.room.send('bots',{b:G.units.filter(u=>u.bot&&!u.dead).map(estado)})}};
 /* roupa de cada jogador */
-const meuVisual=()=>({champ,skin:data.skinSel?.[champ]||0,sex:data.sex,outfit:data.outfit,nick:data.nick});
+const meuVisual=()=>({champ,skin:data.skinSel?.[champ]||0,sex:data.sex,outfit:data.outfit,nick:data.nick,id:online?data.id:0});
 function comecar({seed,slot,total,sz,looks,host}){Object.assign(NET,{seed,slot,sz,host,x1:window.bzMode==='x1'});window.bzSolo=sz===1;window.bzN=total;
  window.bzLook={};for(const s in looks)window.bzLook[troca(+s)]=looks[s];
  comSemente(seed,()=>{BR.start()});window.bzN=0;window.bzLook=null;
@@ -8259,11 +8264,166 @@ window.bzOnline=async offline=>{
   room.onMessage('pos',dados);room.onMessage('bots',m=>{if(G)m.b.forEach(dados)});
   room.onMessage('shot',m=>{const u=G&&unidade(m.s);if(!u||u.dead||u.guns[u.slot]==null)return;u.ammo[u.slot]=99;nf(u,V(...m.o),V(...m.d),0)});
   room.onMessage('hit',m=>{const u=G&&unidade(m.to);if(!u||u.remote)return;aplicando=true;try{damage(u,m.amt,unidade(m.s),m.head)}finally{aplicando=false}});
-  room.onMessage('dead',m=>{const u=G&&unidade(m.s);if(u&&!u.dead){aplicando=true;try{kill(u)}finally{aplicando=false}}});
+  room.onMessage('dead',m=>{const u=G&&unidade(m.s);const k=G&&m.f>=0&&unidade(m.f);if(u&&k&&k.team!==u.team){G.beat[u.team]=k.team;if(!u.team)G.killerTeam=k.team}if(u&&!u.dead){aplicando=true;try{kill(u)}finally{aplicando=false}}});
   room.onMessage('host',()=>{if(!G||!NET)return;NET.host=true;G.units.forEach(u=>{if(u.bot)u.remote=false})});
   room.onLeave(()=>{if(NET?.room!==room)return;if(G&&!G.over)msg('Conexão perdida: os outros viraram bots');else if(!G&&el===d){d.remove();el=null;NET=null;return offline()}NET=null});
  }catch(e){if(el===d&&!fora){d.remove();el=null;offline()}}};
 setInterval(()=>{if(NET&&NET.slot!=null&&(!G&&state==='home'||NET.host&&G?.over)){const r=NET.room;NET=null;r.leave()}},500);
+/* ---------- trio: nomes, líder de salto e modo espectador ---------- */
+(()=>{
+document.head.insertAdjacentHTML('beforeend',`<style>
+.bz-tag{position:absolute;transform:translate(-50%,-100%);font:800 12px system-ui,sans-serif;color:#7dffb0;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}
+#br-spec{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:#0b1226dd;border-radius:10px;padding:6px 10px;white-space:nowrap}
+#br #br-spec button{position:static;width:auto;height:auto;min-height:38px;border-radius:8px;padding:6px 12px}
+#br.bzspec #br-spec{display:flex}
+#br.bzspec>button:not(#br-exit),#br.bzspec>:is(#br-slots,#br-stick,#br-bars,#br-cross,#br-gear){display:none!important}
+#app#app#app#app#app #br.bzspec :is(#br-slots,#br-bars,#br-gear,#br-hand,#br-rar){display:none!important}
+</style>`);
+/* líder de salto por trio: {time: índice do líder} */
+const meuLider=()=>G.lead?.[0]===undefined?null:G.units[G.lead[0]];
+const sigo=()=>{const L=meuLider();return !!L&&L!==me()};
+const leaderText=()=>sigo()?meuLider().name+' é o líder do salto':'VOCÊ é o líder do salto';
+
+const sStart=start;start=function(){
+  sStart();
+  G.lead=null;G.carry={};G.wiped=false;G.killerTeam=0;G.beat={};G.watch=null;G.tags={}};
+
+/* sorteia quando a sala de espera acaba. Online, todos os aparelhos calculam o mesmo sorteio */
+function sortearLideres(){
+  G.lead={};
+  if(SZ<2||NET?.x1)return;
+  if(!NET)G.lead[0]=Math.floor(random()*SZ);
+  else for(let t=0;t<TEAMS;t++){
+    const gente=squad(t).filter(u=>!u.bot).sort((a,b)=>slotDe(a)-slotDe(b));if(!gente.length)continue;
+    const trio=slotDe(gente[0])/NET.sz|0;
+    G.lead[t]=gente[Math.floor(semente(NET.seed*31+trio*7+5)()*gente.length)].i}
+  /* se o líder do seu trio for um bot, ele escolhe onde cair */
+  const spot=pick(POIS),dest={x:spot[1]+rnd(-10,10),z:spot[2]+rnd(-10,10)},vx=G.to.x-G.from.x,vz=G.to.z-G.from.z;
+  G.dest=dest;G.leaderJump=clamp(((dest.x-G.from.x)*vx+(dest.z-G.from.z)*vz)/(vx*vx+vz*vz),.12,.7)*28;
+  msg(leaderText())}
+
+/* só o líder salta, e leva o trio junto */
+function saltarTrio(t){
+  for(const a of squad(t))if(a.mode==='ship'){a.mode='fall';a.x=G.ship.x;a.z=G.ship.z;a.y=105;a.vx=a.vz=0}
+  G.carry[t]=true}
+const sJump=jumpShip;jumpShip=function(u){
+  const li=G.lead?.[u.team];
+  if(li===undefined)return sJump(u);
+  if(u.mode!=='ship'||u.i!==li)return;
+  saltarTrio(u.team);
+  if(!u.team){msg(u===me()?'Conduza o salto com o analógico':u.name+' está conduzindo o salto');fx('take')}};
+const sJumpBtn=jumpBtn;jumpBtn=function(){if(me().mode==='ship'&&sigo())return msg(leaderText());sJumpBtn()};
+const sPlayer=playerStep;playerStep=function(dt){if(G.carry?.[0]&&sigo()&&me().mode!=='ground')return;sPlayer(dt)};
+const sBot=botStep;botStep=function(u,dt){
+  if(!u.team&&!u.remote&&u===meuLider()&&u!==me()&&!u.dead&&u.mode!=='ship'&&u.mode!=='ground'){
+    const dx=G.dest.x-u.x,dz=G.dest.z-u.z,m=hypot(dx,dz),k=m>3?1/m:0;if(k)u.yaw=atan2(dx,-dz);return airborne(u,dt,dx*k,dz*k)}
+  sBot(u,dt)};
+/* em queda livre os outros ficam grudados atrás do líder, até o paraquedas abrir */
+function carryStep(t){
+  const L=G.units[G.lead[t]];
+  if(L.mode==='ship'){
+    /* líder desconectou ou caiu a rede: ninguém fica preso no avião */
+    if(L.dead||G.t>33){delete G.lead[t];delete G.carry[t];for(const a of squad(t))if(a.mode==='ship')sJump(a)}
+    return}
+  if(squad(t).every(a=>a===L||a.mode==='ground'))return delete G.carry[t];
+  if(!G.carry[t]){if(!squad(t).some(a=>a.mode==='ship'))return;G.carry[t]=true}
+  const falling=L.mode==='fall'&&!L.dead;let n=0;
+  for(const a of squad(t)){if(a===L||a.dead)continue;n++;
+    if(falling){a.mode='fall';a.air=true;a.yaw=L.yaw;a.x=L.x-sin(L.yaw)*1.3*n;a.z=L.z+cos(L.yaw)*1.3*n;a.y=L.y+.7*n}
+    else{const P=L.remote&&L.net?L.net:L; /* posição real do líder, sem o atraso da suavização */
+      a.x=P.x+cos(L.yaw)*(n===1?-3:3);a.z=P.z+sin(L.yaw)*(n===1?-3:3);a.y=min(P.y,floorAt(a.x,a.z,P.y)+23.5);a.mode='glide';a.air=true}
+    a.vx=L.vx||0;a.vz=L.vz||0}
+  if(!falling){delete G.carry[t];if(!t)msg('Paraquedas abertos: cada um escolhe para onde ir')}}
+
+/* quem está sendo assistido */
+function watchList(){
+  if(!G.wiped)return squad(0).filter(u=>u.i&&!u.dead);
+  let list=squad(G.watchTeam).filter(u=>!u.dead);
+  if(!list.length){ /* esse trio caiu: passa para quem o eliminou */
+    let t=G.beat[G.watchTeam];
+    if(t===undefined||!squad(t).some(u=>!u.dead))t=G.units.find(u=>u.team&&!u.dead)?.team;
+    if(t!==undefined){G.watchTeam=t;list=squad(t).filter(u=>!u.dead)}}
+  return list}
+function watched(){
+  const list=watchList();
+  if(!list.includes(G.watch)){G.watch=list.find(alive)||list[0]||null;if(G.watch){me().yaw=G.watch.yaw;me().pitch=-.25}}
+  return G.watch}
+function watchNext(){const list=watchList();if(list.length<2)return;G.watch=list[(list.indexOf(G.watch)+1)%list.length];me().yaw=G.watch.yaw;me().pitch=-.25}
+
+/* quando o trio inteiro cai, a partida segue e você assiste quem eliminou */
+/* ID dos outros jogadores (para o botão Adicionar) */
+const sComecar=comecar;comecar=function(m){sComecar(m);G.units.forEach(u=>{const L=m.looks[slotDe(u)];if(L&&u!==me())u.pid=L.id||0})};
+const sKill=kill;kill=function(u,from){
+  if(!u.dead&&from&&from.team!==u.team){G.beat[u.team]=from.team;if(!u.team)G.killerTeam=from.team}
+  sKill(u,from)};
+const sDamage=damage;damage=function(u,amt,from,head){if(!u.team&&from&&from.team)G.killerTeam=from.team;sDamage(u,amt,from,head)};
+checkEnd=function(){
+  if(G.over||G.ending)return;
+  const mine=squad(0).some(u=>!u.dead),left=teamsLeft();
+  if(!mine&&!G.wiped){G.wiped=true;G.place=left+1;
+    G.watchTeam=G.killerTeam||G.units.find(u=>u.team&&!u.dead)?.team;G.watch=null;
+    if(left>1){msg('Seu trio foi eliminado. Assistindo quem eliminou vocês');return}}
+  if(left<=1){G.ending=true;if(!G.wiped)G.place=1;G.endT=.9}};
+
+const sUpdate=update;update=function(dt){
+  if(G&&!G.wait){
+    if(!G.lead)sortearLideres();
+    const L=meuLider();
+    if(L&&!L.remote&&L.mode==='ship'&&G.ship.on&&(G.t>=28*.82||L!==me()&&G.t>=G.leaderJump))jumpShip(L)}
+  sUpdate(dt);
+  if(!G||G.over||G.wait||!G.lead)return;
+  for(const t in G.lead)carryStep(+t);
+  const p=me();if(!NET&&p.dead){const u=watched();if(u){p.x=u.x;p.z=u.z}}};
+
+const sCamera=drawCamera;drawCamera=function(dt){
+  const p=me(),u=p.dead&&watched();if(!u)return sCamera(dt);
+  const fx_=sin(p.yaw)*cos(p.pitch),fy=sin(p.pitch),fz=-cos(p.yaw)*cos(p.pitch),high=u.mode!=='ground',d=high?10:4.6;
+  const pivot=V(u.x,u.y+1.75,u.z),want=V(pivot.x-fx_*d,pivot.y-fy*d+(high?2:.2),pivot.z-fz*d),c=cast(pivot,want);
+  cam.position.copy(pivot).lerp(want,c.f<1?max(.08,c.f-.08):1);cam.position.y=max(.25,cam.position.y);cam.lookAt(pivot)};
+
+/* barra do espectador */
+function specBar(){
+  let bar=el.querySelector('#br-spec');if(bar)return bar;
+  bar=document.createElement('div');bar.id='br-spec';
+  bar.innerHTML='<span></span><button id="br-spnext" class="pill">Trocar ▶</button><button id="br-spadd" class="pill"></button><button id="br-spout" class="pill">Sair</button>';
+  el.appendChild(bar);
+  bar.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const b=e.target.closest('button');if(!b||G.paused||G.over)return;
+    if(b.id==='br-spnext')watchNext();
+    else if(b.id==='br-spout')finishMatch(G.place);
+    else addWatched()});
+  return bar}
+async function addWatched(){
+  const u=G.watch;if(!u)return;
+  if(!NET||u.bot)return msg(u.name+' é um bot: não dá para adicionar');
+  if(!u.pid)return msg(u.name+' não tem conta para adicionar');
+  if(!online)return msg('Entre online para adicionar');
+  try{await send10('invite',{id:u.pid});msg('Pedido enviado para '+u.name)}catch(e){msg(e.message)}}
+
+const sHud=drawHud;drawHud=function(dt){
+  sHud(dt);
+  if(G.wait){el.classList.remove('bzspec');return}
+  const p=me();
+  if(p.mode==='ship'&&sigo())set($$.jump,'LÍDER: '+esc(meuLider().name));
+  const u=p.dead&&watched();el.classList.toggle('bzspec',!!u);if(!u)return;
+  const bar=specBar(),q=s=>bar.querySelector(s);
+  set(q('span'),'👁 Assistindo <b>'+esc(u.name)+'</b>');
+  q('#br-spnext').style.display=watchList().length>1?'':'none';
+  q('#br-spadd').style.display=q('#br-spout').style.display=G.wiped?'':'none';
+  set(q('#br-spadd'),'+ Adicionar '+esc(u.name));
+  $$.dmg.style.boxShadow='none';$$.hurt.style.display='none'};
+
+/* nomes em cima da cabeça do seu trio */
+const sRender=render;render=function(dt){
+  sRender(dt);
+  for(const u of squad(0)){if(!u.i)continue;
+    let t=G.tags[u.i];if(!t){t=G.tags[u.i]=document.createElement('div');t.className='bz-tag';el.appendChild(t)}
+    const v=V(u.x,u.y+2.3,u.z).project(cam),show=!u.dead&&u.mode!=='ship'&&v.z<1&&abs(v.x)<1&&abs(v.y)<1;
+    t.style.display=show?'':'none';if(!show)continue;
+    set(t,esc(u.name)+(u.knock?' ⚠':''));t.style.left=(v.x+1)*50+'%';t.style.top=(1-v.y)*50+'%'}};
+
+/* sair assistindo ainda conta a partida */
+const sQuit=quit;quit=function(){if(G&&G.wiped&&!G.over)finishMatch(G.place);sQuit()};
+})();
 window.BR={get select(){return select},get start(){return start},get G(){return G},update:dt=>update(dt),render:dt=>render(dt),jump:()=>jumpBtn(),tactical,ultimate,useGel,slide};
 /* ===== animações do BR e HUD igual ao do X1 ===== */
 (()=>{
@@ -9645,7 +9805,9 @@ setCard();
 #ui .screen:has(:is(.mailbox13,.codes12,.pane,#rows14)) .label{border-color:#39ff14!important}
 #ui .screen:has(:is(.mailbox13,.codes12,.pane,#rows14)) input:not([type=range]){background:#fff!important;color:#0b0d0c!important;border:2px solid #0b0d0c!important}
 #ui .screen:has(:is(.mailbox13,.codes12,.pane,#rows14)) input[type=range]{accent-color:#25b80c;filter:none}
-#ui .codes12{background:linear-gradient(100deg,transparent 37%,#39ff14 37.2%,#39ff14 38.4%,#f7f8f5 38.6%),var(--hero) left center/auto 100% no-repeat,#0b0d0c!important}
+#ui .codes12{background:#f7f8f5!important;justify-content:center!important}
+#ui .screen .codes12>div{max-height:100%!important;overflow:auto!important;box-sizing:border-box}
+#ui .codes12 h2{font-size:1.8rem;margin:.2rem 0 .5rem}
 #ui .screen .codes12>div{background:transparent!important}
 #ui .screen:has(#rows14) #rows14, #ui .screen:has(#rows14) #rows14 *{color:#0b0d0c!important}
 </style>
@@ -11313,13 +11475,12 @@ const selo=r=>r?'<span title="'+(r==='adm'?'ADM':'Verificado')+'" style="display
 const rpc=async(f,a)=>{const {data:v,error}=await window.bzCloud.rpc(f,a);if(error)throw error;return v};
 function pinta(){const b=ui.querySelector('.bzp header');if(!b)return;const n=ui.querySelector('.bzp aside .id b');if(n)n.innerHTML=esc(data.nick)+selo(role)}
 async function carrega(){if(dono!==data.id){role=null;dono=data.id}if(online&&!data.guest)try{role=await rpc('bz_role')}catch{}pinta()}
-function painel(){
- pop('<h2>CÓDIGO'+selo(role)+'</h2>'+(role==='adm'?'<p>Painel ADM</p><button class="primary" id="bzGen">Gerar código de influenciador</button><p id="bzOut" style="user-select:text;font-size:1.4rem"></p>':'')+'<input id="bzCode" maxlength="16" autocomplete="off" placeholder="Digite o código"><p id="bzNote" role="status"></p><div class="row">'+btn('profile','Voltar','secondary')+'<button class="primary" id="bzOk">Usar código</button></div>','rename9');
- const gen=$('bzGen');if(gen)gen.onclick=async()=>{gen.disabled=true;try{$('bzOut').textContent=await rpc('bz_new_code')}catch{$('bzOut').textContent='Não deu para gerar. Tente de novo.'}gen.disabled=false};
- $('bzOk').onclick=async()=>{const c=$('bzCode').value.trim(),n=$('bzNote');if(!c)return;n.textContent='Conferindo…';
-  try{const v=await rpc('bz_redeem',{p_code:c});if(v==='adm'||v==='verificado'){role=v;painel();toast(v==='adm'?'Você agora é ADM':'Conta verificada')}else n.textContent={espere:'Muitas tentativas. Espere 1 hora.',ja_tem:'Esta conta já tem um selo.',login:'Entre na sua conta.'}[v]||'Código inválido.'}catch{n.textContent='Servidor de códigos indisponível.'}};
-}
-actions.bzKey=async()=>{if(!online||data.guest)return toast('Crie uma conta para usar códigos');await carrega();painel()};
-profile=(f=>(...a)=>{f(...a);ui.querySelector('.bzp header [data-do=bzCustom]')?.insertAdjacentHTML('beforebegin',btn('bzKey','🔑 Código'));carrega()})(profile);
+window.bzSelo=async c=>{if(!online||data.guest)return false;let v;try{v=await rpc('bz_redeem',{p_code:c})}catch{return false}
+ if(v==='adm'||v==='verificado'){role=v;dono=data.id;toast(v==='adm'?'Você agora é ADM':'Conta verificada');settings(5);return true}
+ const aviso={espere:'Muitas tentativas. Espere 1 hora.',ja_tem:'Esta conta já tem um selo.'}[v];if(aviso)toast(aviso);return !!aviso};
+window.bzAdm=async()=>{await carrega();const box=ui.querySelector('.codes12 .scroll');if(role!=='adm'||!box||$('bzGen'))return;
+ box.insertAdjacentHTML('beforeend','<h2>PAINEL ADM'+selo(role)+'</h2><button id="bzGen">Gerar código de influenciador</button><p id="bzOut" style="user-select:text;font-size:1.4rem"></p>');
+ const gen=$('bzGen');gen.onclick=async()=>{gen.disabled=true;try{$('bzOut').textContent=await rpc('bz_new_code')}catch{$('bzOut').textContent='Não deu para gerar. Tente de novo.'}gen.disabled=false}};
+profile=(f=>(...a)=>{f(...a);carrega()})(profile);
 })();
 </script>
